@@ -1,0 +1,2500 @@
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\interviewcommunity.txt
+================================================================================
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\test.py
+================================================================================
+import os
+
+def extract_files_and_content(root_folder, output_file):
+    ignore_dirs = {'node_modules', 'venv', 'logs'}
+    ignore_files = {'package-lock.json'}
+
+    with open(output_file, 'w', encoding='utf-8') as out_file:
+        for root, dirs, files in os.walk(root_folder):
+            # Skip ignored directories
+            dirs[:] = [d for d in dirs if d not in ignore_dirs]
+
+            for file in files:
+                if file in ignore_files:
+                    continue  # Skip ignored files
+
+                file_path = os.path.join(root, file)
+                out_file.write(f"\n{'='*80}\n")
+                out_file.write(f"File: {file_path}\n")
+                out_file.write(f"{'='*80}\n")
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        out_file.write(f.read())
+                except Exception as e:
+                    out_file.write(f"[Error reading file: {e}]\n")
+
+# Usage
+root_folder_path = r"C:\Users\Lenovo\Desktop\LLM Resume project"
+output_text_file = "interviewcommunity.txt"
+
+extract_files_and_content(root_folder_path, output_text_file)
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\.env
+================================================================================
+MONGO_URI=mongodb://localhost:27017/LLM_DB
+PORT=5000
+JWT_SECRET=mykey
+GEMINI_API_KEY=AIzaSyAoDmwQubymSsJzD-1EaYdc2duYDBaNJCk
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\index.js
+================================================================================
+import express from 'express';
+import dotenv from 'dotenv';
+import cors from 'cors'; 
+// Assuming you still need these for your other routes
+import connectDB from './db/db.js';
+import userRouter from './routes/user_router.js';
+import profileRoutes from './routes/profile.js';
+import llmRouter from './routes/llm_router.js'; 
+
+
+import { GoogleGenAI } from '@google/genai'; 
+
+
+dotenv.config(); // Load environment variables from .env
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+const corsOptions = {
+    origin: '*', // <-- Allow requests ONLY from your frontend port
+    credentials: true, // Allow cookies, authorization headers, etc.
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE', // Allow all common methods
+    allowedHeaders: 'Content-Type,x-auth-token', // Essential for the JWT header
+};
+
+
+app.use(cors(corsOptions));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+connectDB(); 
+
+app.use('/api/llm', llmRouter);
+// --- END LLM TEST ROUTE ---
+app.use('/api/users', userRouter);
+app.use('/api/profile', profileRoutes);
+
+// Root route
+app.get('/', (req, res) => {
+  res.send('User Authentication API is running');
+});
+
+// Start the server
+app.listen(PORT, () => {
+  console.log(`Server is running on port http://localhost:${PORT}`);
+  console.log('Testing the new Gemini SDK setup...');
+});
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\new.js
+================================================================================
+import 'dotenv/config'; 
+import { GoogleGenAI } from "@google/genai";
+import process from 'process'; 
+
+// ------------------------------------------
+// Configuration
+// ------------------------------------------
+const apiKey = process.env.GEMINI_API_KEY; 
+// Explicitly pass the key just to ensure authentication is reliable
+const ai = new GoogleGenAI({ apiKey }); 
+
+async function runChat() {
+  if (!apiKey) {
+    console.error("Error: GEMINI_API_KEY is not set in the environment.");
+    return;
+  }
+
+  try {
+    const model = "gemini-2.5-flash"; 
+
+    // 1. Initialize a new chat session (creating a stateful context)
+    // The history of this chat is stored within the 'chat' object
+    const chat = ai.chats.create({ model });
+
+    // --- First Message: Setting the context/state ---
+    const response1 = await chat.sendMessage({
+      message: "My name is lakshmi i build a Resume build project using llm."
+    });
+    
+    console.log("--- Initial Context Response (from the AI) ---");
+    console.log(response1.text.trim()); 
+    // This response acknowledges the context you provided
+
+    // --- Second Message: Asking a follow-up that relies on memory ---
+    // The chat object uses the history of the conversation so far
+    const response2 = await chat.sendMessage({
+      message: "What is my profession and what is the key technology I focus on?"
+    });
+
+    console.log("\n--- Follow-up Response (uses context) ---");
+    console.log(response2.text.trim());
+    
+    // Show the full exchange to prove the chat memory is working
+    const history = await chat.getHistory();
+    console.log("\n--- Full Conversation History ---");
+    history.forEach(item => {
+        // Correctly get content based on role (user uses 'message', model uses 'text')
+        const content = item.role === 'user' ? item.message : item.text;
+        console.log(`[${item.role.toUpperCase()}]: ${content.trim()}`);
+    });
+
+  } catch (error) {
+    console.error("API Call Error:", error.message);
+  }
+}
+
+// Ensure you call the correct function
+runChat();
+
+// NOTE: I am intentionally leaving the old run() function out to ensure 
+// only the new chat code runs.
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\package.json
+================================================================================
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",   
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@google/genai": "^1.25.0",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.19.2",
+    "openai": "^6.6.0"
+  }
+}
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\controller\llm_controller.js
+================================================================================
+// C:\Users\Lenovo\Desktop\LLM Resume project\Backend\controller\llm_controller.js
+
+import { GoogleGenAI } from '@google/genai'; 
+import Profile from '../models/Profile.js'; // Needed to fetch the user's data
+import process from 'process'; 
+import dotenv from 'dotenv'; // Ensure dotenv is loaded here if it's the main entry for this file
+
+dotenv.config();
+
+// Initialize AI client: Get API Key from environment
+const apiKey = process.env.GEMINI_API_KEY; 
+
+if (!apiKey) {
+    console.error("FATAL ERROR in llm_controller: GEMINI_API_KEY is not set.");
+    // Do not crash, but ensure no call is made.
+}
+
+// NOTE: Initializing a new AI client here for isolated testing.
+// In index.js, the client is already initialized once, but for clean separation, we set it here.
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null; 
+
+console.log(`Gemini Client Status: ${ai ? 'Initialized' : 'Error - Key Missing'}`);
+
+const modelName = "gemini-2.5-flash"; 
+
+// --- Core Function to Generate Content ---
+export const generateResumeContent = async (req, res) => {
+  // We expect a single field called 'jobDescription' from the frontend (which is the full prompt string)
+  const { jobDescription } = req.body; 
+
+  if (!jobDescription) {
+    return res.status(400).json({ success: false, error: 'Full prompt data (job description) is required.' });
+  }
+
+  // --- Start Generation Check ---
+  if (!ai) {
+     return res.status(503).json({ success: false, error: 'LLM Service Unavailable: GEMINI_API_KEY is missing from environment.' });
+  }
+
+  try {
+    // We already passed all data via the fullPrompt from the frontend, so we skip DB lookup here.
+    
+    // 3. Call the Gemini API
+    const result = await ai.models.generateContent({
+        model: modelName,
+        // The prompt comes directly from the FE (which merged the profile + job description)
+        contents: jobDescription 
+    });
+    
+    // Check if the response actually contains any text (Gemini API can return empty objects)
+    const generatedText = result.text;
+    if (!generatedText || generatedText.trim().length === 0) {
+        throw new Error("Gemini returned an empty response (Quota limit reached or request was blocked).");
+    }
+
+    // 4. Return the LLM's raw text response
+    res.json({ success: true, response: generatedText });
+
+  } catch (error) {
+    // Consolidated catch for API failure
+    console.error(`Gemini API Failed in llm_controller:`, error.message);
+    
+    // Create a user-facing error message JSON structure for the frontend parser
+    const errorMessageJson = JSON.stringify({
+        optimizedSummary: `LLM Generation Failed. ${error.message}`,
+        tailoredBulletPoints: [`Please check your GEMINI_API_KEY status and quota. Error: ${error.message.substring(0, 100)}...`],
+        rawText: error.message
+    });
+    
+    // Return a 200 OK so the frontend's JSON parsing is always hit, 
+    // even for an error object, preventing frontend code from crashing.
+    res.json({ success: false, response: errorMessageJson }); 
+  }
+};
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\controller\profileController.js
+================================================================================
+// server/controllers/profileController.js
+import Profile from '../models/Profile.js'; // Note the .js extension
+
+// @desc     Get current user's profile
+// @route    GET /api/profile
+// @access   Private
+export const getProfile = async (req, res) => { // Use named export
+    try {
+        const profile = await Profile.findOne({ user: req.user.id }).populate('user', ['email']);
+
+        if (!profile) {
+            return res.status(404).json({ msg: 'Profile not found for this user' });
+        }
+
+        res.json(profile);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+};
+
+// @desc     Create or update user profile
+// @route    POST /api/profile
+// @access   Private
+export const createOrUpdateProfile = async (req, res) => { // Use named export
+    const {
+        firstName, lastName, email, phone, linkedin, github,
+        professionalSummary, skills, experience, education
+    } = req.body;
+
+    const profileFields = {};
+    profileFields.user = req.user.id;
+
+    if (firstName) profileFields.firstName = firstName;
+    if (lastName) profileFields.lastName = lastName;
+    if (email) profileFields.email = email;
+    if (phone) profileFields.phone = phone;
+    if (linkedin) profileFields.linkedin = linkedin;
+    if (github) profileFields.github = github;
+    if (professionalSummary) profileFields.professionalSummary = professionalSummary;
+
+    if (skills) {
+        profileFields.skills = Array.isArray(skills)
+            ? skills.map(skill => skill.trim()).filter(skill => skill !== '')
+            : skills.split(',').map(skill => skill.trim()).filter(skill => skill !== '');
+    } else {
+        profileFields.skills = [];
+    }
+
+    profileFields.experience = experience || [];
+    profileFields.education = education || [];
+
+    try {
+        let profile = await Profile.findOne({ user: req.user.id });
+
+        if (profile) {
+            profile = await Profile.findOneAndUpdate(
+                { user: req.user.id },
+                { $set: profileFields },
+                { new: true, upsert: true, setDefaultsOnInsert: true }
+            );
+            return res.json(profile);
+        }
+
+        profile = new Profile(profileFields);
+        await profile.save();
+        res.json(profile);
+
+    } catch (err) {
+        console.error(err.message);
+        if (err.name === 'ValidationError') {
+            return res.status(400).json({ msg: err.message });
+        }
+        res.status(500).send('Server Error');
+    }
+};
+
+// @desc     Delete user profile
+// @route    DELETE /api/profile
+// @access   Private
+export const deleteProfile = async (req, res) => { // Use named export
+    try {
+        await Profile.findOneAndRemove({ user: req.user.id });
+        res.json({ msg: 'Profile deleted' });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+};
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\controller\user_controller.js
+================================================================================
+import User from '../models/user_model.js';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import dotenv from 'dotenv';
+
+dotenv.config();
+const JWT_SECRET = process.env.JWT_SECRET || 'mykey';
+
+// User Registration (no changes needed here, looks good)
+export const registerUser = async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ message: 'User already exists' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10); // Changed to 10 rounds, 20 is very high and slow for typical web apps
+    const newUser = new User({ name, email, password: hashedPassword });
+
+    await newUser.save();
+    res.status(201).json({ message: 'User registered successfully' });
+
+  } catch (error) {
+    console.error("🔥 Server Error:", error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// User Login - **CRITICAL FIX HERE**
+export const loginUser = async (req, res) => {
+    const { email, password } = req.body;
+    try {
+        const user = await User.findOne({ email }); // Use findOne instead of find for a single user
+        if (!user) { // Check if user exists
+            return res.status(400).json({ message: 'Invalid credentials' });
+        }
+        
+        const isMatch = await bcrypt.compare(password, user.password); // Access user.password directly
+        if (!isMatch) {
+            return res.status(400).json({ message: 'Invalid credentials' });
+        }
+        
+        const token = jwt.sign(
+            { user: { id: user._id } }, // **FIXED**: Payload now has 'user: { id: ... }'
+            JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+        res.status(200).json({ token });
+    } catch (error) {
+        console.error("🔥 Server Error:", error); // Added logging for server errors
+        res.status(500).json({ message: 'Server error', error: error.message }); // Send error message
+    }
+};
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\db\db.js
+================================================================================
+import mongoose from  'mongoose';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const connectDB = async () => {
+    try {
+        await mongoose.connect(process.env.MONGO_URI); // Just the URI is needed
+        console.log('MongoDB connected successfully');
+    } catch (error) {
+        console.error('MongoDB connection failed:', error.message);
+        process.exit(1);
+    }
+}
+export default connectDB;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\middleware\auth.js
+================================================================================
+// server/middleware/auth.js
+import jwt from 'jsonwebtoken';
+import dotenv from 'dotenv';
+dotenv.config();
+
+const auth = (req, res, next) => {
+    const token = req.header('x-auth-token');
+
+    if (!token) {
+        return res.status(401).json({ msg: 'No token, authorization denied' });
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded.user; // This will now correctly be { id: ... }
+        next();
+    } catch (err) {
+        res.status(401).json({ msg: 'Token is not valid' });
+    }
+};
+
+export default auth;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\models\Profile.js
+================================================================================
+// server/models/Profile.js
+import mongoose from 'mongoose';
+
+const ExperienceSchema = new mongoose.Schema({
+    title: { type: String, required: true },
+    company: { type: String, required: true },
+    location: { type: String },
+    startDate: { type: Date, required: true },
+    endDate: { type: Date },
+    description: [{ type: String }]
+});
+
+const EducationSchema = new mongoose.Schema({
+    degree: { type: String, required: true },
+    institution: { type: String, required: true },
+    location: { type: String },
+    startDate: { type: Date },
+    endDate: { type: Date }
+});
+
+const ProfileSchema = new mongoose.Schema({
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
+        unique: true
+    },
+    firstName: { type: String, required: true },
+    lastName: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    phone: { type: String },
+    linkedin: { type: String },
+    github: { type: String },
+    professionalSummary: { type: String },
+    skills: [{ type: String }],
+    experience: [ExperienceSchema],
+    education: [EducationSchema],
+    createdAt: { type: Date, default: Date.now }
+});
+
+const Profile = mongoose.model('Profile', ProfileSchema); // Define the model
+export default Profile; // Export the model as default
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\models\user_model.js
+================================================================================
+import mongoose from "mongoose";
+
+// DO NOT call connectDB() here.
+
+const userRegister = new mongoose.Schema({
+    name: {
+        type: String,
+        required: true,
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true,
+    },
+    password: {
+        type: String,
+        required: true,
+    },
+}, { timestamps: true });
+
+const User = mongoose.model('User', userRegister);
+
+export default User;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\routes\llm_router.js
+================================================================================
+// Backend/routes/llm_router.js
+import express from 'express';
+import auth from '../middleware/auth.js'; // Protect routes
+import { generateResumeContent } from '../controller/llm_controller.js'; // New controller
+
+const router = express.Router();
+
+// @route    POST /api/llm/generate-content
+// @desc     Generates tailored resume/summary content using LLM
+// @access   Private (Requires JWT)
+router.post('/generate-content', auth, generateResumeContent); 
+
+// Optionally, keep a basic test route
+// router.get('/models', auth, listModels); 
+
+export default router;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\routes\profile.js
+================================================================================
+// server/routes/profile.js
+import express from 'express';
+const router = express.Router(); // express.Router() does not change for ES6
+import auth from '../middleware/auth.js'; // Note the .js extension
+import { getProfile, createOrUpdateProfile, deleteProfile } from '../controller/profileController.js'; // Import named exports
+
+// @route    GET /api/profile
+// @desc     Get current user's profile
+// @access   Private
+router.get('/', auth, getProfile); // Use the imported function directly
+
+// @route    POST /api/profile
+// @desc     Create or update user profile
+// @access   Private
+router.post('/', auth, createOrUpdateProfile); // Use the imported function directly
+
+// @route    DELETE /api/profile
+// @desc     Delete user profile
+// @access   Private
+router.delete('/', auth, deleteProfile); // Use the imported function directly
+
+export default router; // Export the router as default
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Backend\routes\user_router.js
+================================================================================
+import { registerUser, loginUser } from "../controller/user_controller.js";
+import express from 'express';
+
+const router = express.Router();
+
+// User Registration Route
+router.post('/register', registerUser);
+// User Login Route
+router.post('/login', loginUser);
+export default router;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\.gitignore
+================================================================================
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\eslint.config.js
+================================================================================
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import tseslint from 'typescript-eslint'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      reactHooks.configs['recommended-latest'],
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+    },
+  },
+])
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\index.html
+================================================================================
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>my-react-app</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\package.json
+================================================================================
+{
+  "name": "my-react-app",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.3.4",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-router-dom": "^7.9.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@types/node": "^24.6.0",
+    "@types/react": "^19.1.16",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^5.0.4",
+    "babel-plugin-react-compiler": "^19.1.0-rc.3",
+    "eslint": "^9.36.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.22",
+    "globals": "^16.4.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.45.0",
+    "vite": "npm:rolldown-vite@7.1.14"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.1.14"
+  }
+}
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\README.md
+================================================================================
+# React + TypeScript + Vite
+
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+
+Currently, two official plugins are available:
+
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+
+## React Compiler
+
+The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+
+Note: This will impact Vite dev & build performances.
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+```
+
+You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+```
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\tsconfig.app.json
+================================================================================
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["src"]
+}
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\tsconfig.json
+================================================================================
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\tsconfig.node.json
+================================================================================
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["vite.config.ts"]
+}
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\vite.config.ts
+================================================================================
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [
+    react({
+      babel: {
+        plugins: [['babel-plugin-react-compiler']],
+      },
+    }),
+  ],
+})
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\public\vite.svg
+================================================================================
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--logos" width="31.88" height="32" preserveAspectRatio="xMidYMid meet" viewBox="0 0 256 257"><defs><linearGradient id="IconifyId1813088fe1fbc01fb466" x1="-.828%" x2="57.636%" y1="7.652%" y2="78.411%"><stop offset="0%" stop-color="#41D1FF"></stop><stop offset="100%" stop-color="#BD34FE"></stop></linearGradient><linearGradient id="IconifyId1813088fe1fbc01fb467" x1="43.376%" x2="50.316%" y1="2.242%" y2="89.03%"><stop offset="0%" stop-color="#FFEA83"></stop><stop offset="8.333%" stop-color="#FFDD35"></stop><stop offset="100%" stop-color="#FFA800"></stop></linearGradient></defs><path fill="url(#IconifyId1813088fe1fbc01fb466)" d="M255.153 37.938L134.897 252.976c-2.483 4.44-8.862 4.466-11.382.048L.875 37.958c-2.746-4.814 1.371-10.646 6.827-9.67l120.385 21.517a6.537 6.537 0 0 0 2.322-.004l117.867-21.483c5.438-.991 9.574 4.796 6.877 9.62Z"></path><path fill="url(#IconifyId1813088fe1fbc01fb467)" d="M185.432.063L96.44 17.501a3.268 3.268 0 0 0-2.634 3.014l-5.474 92.456a3.268 3.268 0 0 0 3.997 3.378l24.777-5.718c2.318-.535 4.413 1.507 3.936 3.838l-7.361 36.047c-.495 2.426 1.782 4.5 4.151 3.78l15.304-4.649c2.372-.72 4.652 1.36 4.15 3.788l-11.698 56.621c-.732 3.542 3.979 5.473 5.943 2.437l1.313-2.028l72.516-144.72c1.215-2.423-.88-5.186-3.54-4.672l-25.505 4.922c-2.396.462-4.435-1.77-3.759-4.114l16.646-57.705c.677-2.35-1.37-4.583-3.769-4.113Z"></path></svg>
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\App.css
+================================================================================
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\App.tsx
+================================================================================
+// Frontend/src/App.tsx
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext'; 
+// Use the new ProtectedRoute
+import ProtectedRoute from './components/shared/ProtectedRoute'; 
+import DashboardLayout from './components/layout/DashboardLayout';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ProfilePage from './pages/ProfilePage';
+import TailorDocumentPage from './pages/TailorDocumentPage';
+
+
+const AppRoutes: React.FC = () => {
+    return (
+        <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            
+            {/* The main route uses ProtectedRoute to check auth */}
+            <Route path="/" element={<ProtectedRoute element={DashboardLayout} />}> 
+                {/* Nested routes are rendered inside DashboardLayout's <Outlet /> */}
+                <Route index element={<Navigate to="/tailor" replace />} /> 
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="tailor" element={<TailorDocumentPage />} />
+                {/* Add more routes here */}
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+    );
+};
+
+const App: React.FC = () => (
+    <Router>
+        {/* RE-ENABLE AuthProvider HERE */}
+        <AuthProvider> 
+            <AppRoutes />
+        </AuthProvider>
+    </Router>
+);
+
+export default App;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\index.css
+================================================================================
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  font-weight: 500;
+  color: #646cff;
+  text-decoration: inherit;
+}
+a:hover {
+  color: #535bf2;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  background-color: #1a1a1a;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+button:hover {
+  border-color: #646cff;
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color: #213547;
+    background-color: #ffffff;
+  }
+  a:hover {
+    color: #747bff;
+  }
+  button {
+    background-color: #f9f9f9;
+  }
+}
+
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\main.tsx
+================================================================================
+// Frontend/src/main.tsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App'; // <-- IMPORTANT: Ensure this is .tsx
+import './index.css';
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\api\auth.ts
+================================================================================
+// src/api/auth.ts
+import axios from 'axios';
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// Define expected response type for login
+interface LoginResponse {
+    token: string;
+}
+
+// Function to handle user login
+export const loginUser = async (email: string, password: string): Promise<LoginResponse> => {
+    const response = await axios.post<LoginResponse>(`${API_BASE_URL}/users/login`, { email, password });
+    return response.data;
+};
+
+// Function to handle user registration
+export const registerUser = async (name: string, email: string, password: string): Promise<any> => {
+    const response = await axios.post(`${API_BASE_URL}/users/register`, { name, email, password });
+    return response.data;
+};
+
+// Note: No token header needed here, as it's not protected by middleware.
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\api\llm.ts
+================================================================================
+// src/api/llm.ts
+import axios from 'axios';
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// Define the expected output from the LLM endpoint
+interface LlmOutput {
+    optimizedSummary?: string;
+    tailoredBulletPoints?: string[];
+    rawText?: string;
+}
+
+// Defines the data sent to the backend LLM route
+interface GeneratePayload {
+    jobDescription: string; // This is the combined prompt string
+}
+
+// Calls the backend to generate content
+export const generateLlmContent = async (payload: GeneratePayload): Promise<LlmOutput> => {
+    try {
+        const response = await axios.post<{ success: boolean; response: string }>(
+            `${API_BASE_URL}/llm/generate-content`, 
+            payload
+        );
+
+        // The backend returns a string which should be JSON
+        const rawResponse = response.data.response;
+        
+        try {
+            // Attempt to parse the LLM's JSON output
+            const parsed = JSON.parse(rawResponse);
+            return parsed as LlmOutput;
+        } catch (parseError) {
+            // Return raw text as a fallback if JSON is invalid
+            console.warn("LLM returned non-JSON text.", rawResponse);
+            return { rawText: rawResponse };
+        }
+
+    } catch (error: any) {
+        throw error.response?.data?.error || "LLM API failed unexpectedly.";
+    }
+};
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\api\profile.ts
+================================================================================
+// src/api/profile.ts
+import axios from 'axios';
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// Define the core types used in ProfileForm.tsx
+interface ExperienceEntry { title: string; company: string; description: string[]; }
+interface EducationEntry { degree: string; institution: string; }
+interface ProfileData {
+    firstName: string; lastName: string; email: string; phone: string; linkedin: string; github: string;
+    professionalSummary: string; skills: string[]; experience: ExperienceEntry[]; education: EducationEntry[];
+}
+
+// Fetches the profile for the currently authenticated user
+export const fetchProfile = async (): Promise<ProfileData> => {
+    // Axios uses the x-auth-token interceptor setup in AuthContext.tsx
+    const response = await axios.get<ProfileData>(`${API_BASE_URL}/profile`);
+    return response.data;
+};
+
+// Creates or updates the user profile
+export const saveProfile = async (data: ProfileData): Promise<ProfileData> => {
+    const response = await axios.post<ProfileData>(`${API_BASE_URL}/profile`, data);
+    return response.data;
+};
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\assets\react.svg
+================================================================================
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--logos" width="35.93" height="32" preserveAspectRatio="xMidYMid meet" viewBox="0 0 256 228"><path fill="#00D8FF" d="M210.483 73.824a171.49 171.49 0 0 0-8.24-2.597c.465-1.9.893-3.777 1.273-5.621c6.238-30.281 2.16-54.676-11.769-62.708c-13.355-7.7-35.196.329-57.254 19.526a171.23 171.23 0 0 0-6.375 5.848a155.866 155.866 0 0 0-4.241-3.917C100.759 3.829 77.587-4.822 63.673 3.233C50.33 10.957 46.379 33.89 51.995 62.588a170.974 170.974 0 0 0 1.892 8.48c-3.28.932-6.445 1.924-9.474 2.98C17.309 83.498 0 98.307 0 113.668c0 15.865 18.582 31.778 46.812 41.427a145.52 145.52 0 0 0 6.921 2.165a167.467 167.467 0 0 0-2.01 9.138c-5.354 28.2-1.173 50.591 12.134 58.266c13.744 7.926 36.812-.22 59.273-19.855a145.567 145.567 0 0 0 5.342-4.923a168.064 168.064 0 0 0 6.92 6.314c21.758 18.722 43.246 26.282 56.54 18.586c13.731-7.949 18.194-32.003 12.4-61.268a145.016 145.016 0 0 0-1.535-6.842c1.62-.48 3.21-.974 4.76-1.488c29.348-9.723 48.443-25.443 48.443-41.52c0-15.417-17.868-30.326-45.517-39.844Zm-6.365 70.984c-1.4.463-2.836.91-4.3 1.345c-3.24-10.257-7.612-21.163-12.963-32.432c5.106-11 9.31-21.767 12.459-31.957c2.619.758 5.16 1.557 7.61 2.4c23.69 8.156 38.14 20.213 38.14 29.504c0 9.896-15.606 22.743-40.946 31.14Zm-10.514 20.834c2.562 12.94 2.927 24.64 1.23 33.787c-1.524 8.219-4.59 13.698-8.382 15.893c-8.067 4.67-25.32-1.4-43.927-17.412a156.726 156.726 0 0 1-6.437-5.87c7.214-7.889 14.423-17.06 21.459-27.246c12.376-1.098 24.068-2.894 34.671-5.345a134.17 134.17 0 0 1 1.386 6.193ZM87.276 214.515c-7.882 2.783-14.16 2.863-17.955.675c-8.075-4.657-11.432-22.636-6.853-46.752a156.923 156.923 0 0 1 1.869-8.499c10.486 2.32 22.093 3.988 34.498 4.994c7.084 9.967 14.501 19.128 21.976 27.15a134.668 134.668 0 0 1-4.877 4.492c-9.933 8.682-19.886 14.842-28.658 17.94ZM50.35 144.747c-12.483-4.267-22.792-9.812-29.858-15.863c-6.35-5.437-9.555-10.836-9.555-15.216c0-9.322 13.897-21.212 37.076-29.293c2.813-.98 5.757-1.905 8.812-2.773c3.204 10.42 7.406 21.315 12.477 32.332c-5.137 11.18-9.399 22.249-12.634 32.792a134.718 134.718 0 0 1-6.318-1.979Zm12.378-84.26c-4.811-24.587-1.616-43.134 6.425-47.789c8.564-4.958 27.502 2.111 47.463 19.835a144.318 144.318 0 0 1 3.841 3.545c-7.438 7.987-14.787 17.08-21.808 26.988c-12.04 1.116-23.565 2.908-34.161 5.309a160.342 160.342 0 0 1-1.76-7.887Zm110.427 27.268a347.8 347.8 0 0 0-7.785-12.803c8.168 1.033 15.994 2.404 23.343 4.08c-2.206 7.072-4.956 14.465-8.193 22.045a381.151 381.151 0 0 0-7.365-13.322Zm-45.032-43.861c5.044 5.465 10.096 11.566 15.065 18.186a322.04 322.04 0 0 0-30.257-.006c4.974-6.559 10.069-12.652 15.192-18.18ZM82.802 87.83a323.167 323.167 0 0 0-7.227 13.238c-3.184-7.553-5.909-14.98-8.134-22.152c7.304-1.634 15.093-2.97 23.209-3.984a321.524 321.524 0 0 0-7.848 12.897Zm8.081 65.352c-8.385-.936-16.291-2.203-23.593-3.793c2.26-7.3 5.045-14.885 8.298-22.6a321.187 321.187 0 0 0 7.257 13.246c2.594 4.48 5.28 8.868 8.038 13.147Zm37.542 31.03c-5.184-5.592-10.354-11.779-15.403-18.433c4.902.192 9.899.29 14.978.29c5.218 0 10.376-.117 15.453-.343c-4.985 6.774-10.018 12.97-15.028 18.486Zm52.198-57.817c3.422 7.8 6.306 15.345 8.596 22.52c-7.422 1.694-15.436 3.058-23.88 4.071a382.417 382.417 0 0 0 7.859-13.026a347.403 347.403 0 0 0 7.425-13.565Zm-16.898 8.101a358.557 358.557 0 0 1-12.281 19.815a329.4 329.4 0 0 1-23.444.823c-7.967 0-15.716-.248-23.178-.732a310.202 310.202 0 0 1-12.513-19.846h.001a307.41 307.41 0 0 1-10.923-20.627a310.278 310.278 0 0 1 10.89-20.637l-.001.001a307.318 307.318 0 0 1 12.413-19.761c7.613-.576 15.42-.876 23.31-.876H128c7.926 0 15.743.303 23.354.883a329.357 329.357 0 0 1 12.335 19.695a358.489 358.489 0 0 1 11.036 20.54a329.472 329.472 0 0 1-11 20.722Zm22.56-122.124c8.572 4.944 11.906 24.881 6.52 51.026c-.344 1.668-.73 3.367-1.15 5.09c-10.622-2.452-22.155-4.275-34.23-5.408c-7.034-10.017-14.323-19.124-21.64-27.008a160.789 160.789 0 0 1 5.888-5.4c18.9-16.447 36.564-22.941 44.612-18.3ZM128 90.808c12.625 0 22.86 10.235 22.86 22.86s-10.235 22.86-22.86 22.86s-22.86-10.235-22.86-22.86s10.235-22.86 22.86-22.86Z"></path></svg>
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\layout\DashboardLayout.tsx
+================================================================================
+// Frontend/src/components/layout/DashboardLayout.tsx
+import React from 'react';
+import { Outlet } from 'react-router-dom'; // <-- MUST import Outlet correctly
+import Sidebar from './Sidebar.js';
+import Header from './Header.js';
+
+const DashboardLayout: React.FC = () => {
+    // This style pushes the content to the right of the fixed sidebar
+    const contentStyle = {
+        marginLeft: '250px', // Matches Sidebar width
+        minHeight: '100vh',
+        backgroundColor: '#f4f7f6'
+    };
+
+    return (
+        <div>
+            <Sidebar />
+            <div style={contentStyle}>
+                <Header />
+                <main style={{ padding: '20px' }}>
+                    {/* The Outlet renders the currently active nested route (e.g., ProfilePage) */}
+                    <Outlet /> 
+                </main>
+            </div>
+        </div>
+    );
+};
+
+export default DashboardLayout;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\layout\Header.tsx
+================================================================================
+// Frontend/src/components/layout/Header.tsx
+import React from 'react';
+import { useAuth } from '../../context/AuthContext'; // Ensure .tsx extension
+
+const Header: React.FC = () => { // <--- ADD TYPE
+    const { user, logout } = useAuth();
+    
+    // Type checking is now happy because `user` is of type `User` which has `name` and `email`.
+    // We use the null-coalescing operator to ensure 'User' is displayed if `user` is null.
+    const userName = user?.name || user?.email?.split('@')[0] || 'User';
+
+    return (
+        <header style={{ 
+            padding: '15px 30px', 
+            backgroundColor: 'white', 
+            borderBottom: '1px solid #eee', 
+            display: 'flex', 
+            justifyContent: 'flex-end',
+            alignItems: 'center'
+        }}>
+            <span style={{ marginRight: '20px' }}>Welcome, **{userName}**</span>
+            <button 
+                onClick={logout} 
+                style={{ padding: '8px 15px', backgroundColor: '#e74c3c', color: 'white', border: 'none', cursor: 'pointer' }}
+            >
+                Logout
+            </button>
+        </header>
+    );
+};
+
+export default Header;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\layout\Sidebar.tsx
+================================================================================
+// src/components/layout/Sidebar.jsx
+//import React from 'react';
+import { NavLink } from 'react-router-dom';
+
+const navItems = [
+    { name: 'Profile', path: '/profile' },
+    { name: 'Resumes', path: '/resumes' },
+    { name: 'Cover Letters', path: '/cover-letters' },
+    { name: 'Document Tailor', path: '/tailor' }, // Core LLM feature
+    { name: 'Skills', path: '/skills' },
+    { name: 'Job Applications', path: '/applications' },
+];
+
+const Sidebar = () => {
+    return (
+        <div style={{ width: '250px', backgroundColor: '#2c3e50', color: 'white', height: '100vh', padding: '20px', position: 'fixed' }}>
+            <h3 style={{ marginBottom: '30px' }}>Resume Wizard</h3>
+            <nav>
+                {navItems.map(item => (
+                    <NavLink
+                        key={item.name}
+                        to={item.path}
+                        style={({ isActive }) => ({
+                            display: 'block',
+                            padding: '10px 0',
+                            marginBottom: '10px',
+                            color: isActive ? '#f39c12' : 'white', // Highlight active link
+                            textDecoration: 'none',
+                            fontWeight: isActive ? 'bold' : 'normal'
+                        })}
+                    >
+                        {item.name}
+                    </NavLink>
+                ))}
+            </nav>
+        </div>
+    );
+};
+
+export default Sidebar;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\llm-tools\AIContentPreview.tsx
+================================================================================
+// src/components/llm-tools/AIContentPreview.tsx
+import React from 'react';
+
+// Define the expected structure of the LLM response
+// This must match the JSON object we instructed the Gemini model to return 
+interface LlmResponse {
+    optimizedSummary?: string;
+    tailoredBulletPoints?: string[];
+    rawText?: string; // Fallback for when JSON parsing fails
+}
+
+interface AIContentPreviewProps {
+    llmResponse: LlmResponse | null;
+}
+
+const AIContentPreview: React.FC<AIContentPreviewProps> = ({ llmResponse }) => {
+    
+    // 1. Initial State: No content yet
+    if (!llmResponse) {
+        return (
+            <div style={{ padding: '15px', border: '1px dashed #ccc' }}>
+                <p style={{ color: '#666', textAlign: 'center' }}>
+                    Generated content will appear here after clicking "Generate Resume."
+                </p>
+            </div>
+        );
+    }
+
+    // 2. Error/Fallback State: JSON parsing failed
+    if (llmResponse.rawText) {
+        return (
+            <div style={{ padding: '15px', backgroundColor: '#fbeaea', border: '1px solid #e74c3c' }}>
+                <h5>Generation Warning: Could not parse LLM output as structured JSON.</h5>
+                <p>Please check the backend console for Gemini errors, or review the raw output formatting below:</p>
+                <pre style={{ 
+                    whiteSpace: 'pre-wrap', 
+                    fontFamily: 'monospace', 
+                    fontSize: '12px', 
+                    backgroundColor: '#fff', 
+                    padding: '10px' 
+                }}>
+                    {llmResponse.rawText}
+                </pre>
+            </div>
+        );
+    }
+
+    // 3. Success State: Display the structured content
+    const { optimizedSummary, tailoredBulletPoints } = llmResponse;
+
+    return (
+        <div style={{ fontFamily: 'Arial, sans-serif' }}>
+            
+            {/* AI Optimized Summary Section */}
+            <h4 style={{ marginTop: '10px', color: '#2c3e50', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+                AI Optimized Summary
+            </h4>
+            <p style={{ 
+                marginBottom: '20px', 
+                borderLeft: '3px solid #3498db', 
+                paddingLeft: '10px', 
+                backgroundColor: '#ecf0f1',
+                padding: '10px'
+            }}>
+                {optimizedSummary || "Summary generation failed or LLM returned an empty field."}
+            </p>
+            
+            {/* Tailored Work Experience Section */}
+            <h4 style={{ marginTop: '20px', color: '#2c3e50', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+                Tailored Work Experience Bullet Points
+            </h4>
+            {tailoredBulletPoints && Array.isArray(tailoredBulletPoints) && tailoredBulletPoints.length > 0 ? (
+                <ul style={{ paddingLeft: '20px', listStyleType: 'disc' }}>
+                    {tailoredBulletPoints.map((point, index) => (
+                        <li key={index} style={{ marginBottom: '8px', lineHeight: '1.4' }}>{point}</li>
+                    ))}
+                </ul>
+            ) : (
+                <p style={{ color: '#e67e22' }}>
+                    No tailored bullet points were generated. Check your profile data and the job description.
+                </p>
+            )}
+        </div>
+    );
+};
+
+export default AIContentPreview;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\llm-tools\JobDescriptionInput.tsx
+================================================================================
+// src/components/llm-tools/JobDescriptionInput.tsx
+import React from 'react';
+
+interface JobDescriptionInputProps {
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+    disabled: boolean;
+}
+
+const JobDescriptionInput: React.FC<JobDescriptionInputProps> = ({ value, onChange, disabled }) => {
+    return (
+        <div style={{ marginBottom: '20px' }}>
+            <h4>Paste Job Description Here</h4>
+            <textarea
+                rows={10}
+                cols={50}
+                placeholder="Paste the full job description here..."
+                value={value}
+                onChange={onChange}
+                disabled={disabled}
+                style={{ width: '100%', padding: '10px', border: '1px solid #ddd' }}
+            />
+        </div>
+    );
+};
+
+export default JobDescriptionInput;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\profile\EducationEditor.tsx
+================================================================================
+import React from 'react';
+
+// Define the structure of an Education entry (based on Mongoose model)
+interface EducationEntry {
+    degree: string;
+    institution: string;
+    location?: string;
+    startDate?: string;
+    endDate?: string;
+}
+
+interface EducationEditorProps {
+    education: EducationEntry[];
+    onUpdate: (newEducation: EducationEntry[]) => void;
+    onAdd: () => void;
+    onDelete: (index: number) => void;
+}
+
+const EducationEditor: React.FC<EducationEditorProps> = ({ education, onUpdate, onAdd, onDelete }) => {
+    
+    const handleChange = (index: number, field: keyof EducationEntry, value: string) => {
+        const newEducation = [...education];
+        (newEducation[index] as any)[field] = value;
+        onUpdate(newEducation);
+    };
+
+    return (
+        <div style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '5px' }}>
+            {education.map((edu, index) => (
+                <div key={index} style={{ 
+                    marginBottom: '20px', 
+                    padding: '15px', 
+                    border: '1px solid #eee', 
+                    backgroundColor: '#f7f7f7'
+                }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                         <h5 style={{ margin: 0 }}>Education #{index + 1}</h5>
+                         <button 
+                            type="button" 
+                            onClick={() => onDelete(index)} 
+                            style={{ backgroundColor: 'red', color: 'white', padding: '5px 10px', border: 'none', cursor: 'pointer' }}
+                        >
+                            Delete
+                        </button>
+                    </div>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '15px' }}>
+                        <input 
+                            placeholder="Degree/Field of Study" 
+                            value={edu.degree} 
+                            onChange={(e) => handleChange(index, 'degree', e.target.value)} 
+                            required
+                        />
+                        <input 
+                            placeholder="Institution" 
+                            value={edu.institution} 
+                            onChange={(e) => handleChange(index, 'institution', e.target.value)} 
+                            required
+                        />
+                        <input 
+                            placeholder="Location" 
+                            value={edu.location || ''} 
+                            onChange={(e) => handleChange(index, 'location', e.target.value)} 
+                        />
+                        <input 
+                            placeholder="Start Date (YYYY-MM-DD)" 
+                            value={edu.startDate || ''} 
+                            onChange={(e) => handleChange(index, 'startDate', e.target.value)} 
+                        />
+                        <input 
+                            placeholder="End Date (YYYY-MM-DD)" 
+                            value={edu.endDate || ''} 
+                            onChange={(e) => handleChange(index, 'endDate', e.target.value)} 
+                        />
+                    </div>
+                </div>
+            ))}
+            <button 
+                type="button" 
+                onClick={onAdd} 
+                style={{ marginTop: '10px', padding: '10px 20px', backgroundColor: '#3498db', color: 'white' }}
+            >
+                + Add New Education
+            </button>
+        </div>
+    );
+};
+
+export default EducationEditor;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\profile\ExperienceEditor.tsx
+================================================================================
+// src/components/profile/ExperienceEditor.tsx
+import React from 'react';
+
+// Define the structure of an Experience entry (must match Mongoose model)
+interface ExperienceEntry { 
+    title: string; 
+    company: string; 
+    location?: string;
+    startDate: string; // Using string for date input fields
+    endDate?: string;  // Optional, can be 'Present' or a date string
+    description: string[]; // Array of bullet points
+}
+
+interface ExperienceEditorProps {
+    experience: ExperienceEntry[];
+    onUpdate: (newExperience: ExperienceEntry[]) => void;
+    onAdd: () => void;
+    onDelete: (index: number) => void;
+}
+
+const ExperienceEditor: React.FC<ExperienceEditorProps> = ({ experience, onUpdate, onAdd, onDelete }) => {
+    
+    // 1. Handle changes to non-array fields (title, company, dates, etc.)
+    const handleFieldChange = (index: number, field: keyof ExperienceEntry, value: string) => {
+        const newExperience = [...experience];
+        // Ensure we can set the field, even if it's optional
+        (newExperience[index] as any)[field] = value; 
+        onUpdate(newExperience);
+    };
+
+    // 2. Handle changes to the nested description array (bullet points)
+    const handleDescriptionChange = (expIndex: number, descIndex: number, value: string) => {
+        const newExperience = [...experience];
+        newExperience[expIndex].description[descIndex] = value;
+        onUpdate(newExperience);
+    };
+
+    // 3. Handle adding a new bullet point to an experience entry
+    const handleAddDescription = (expIndex: number) => {
+        const newExperience = [...experience];
+        newExperience[expIndex].description.push('');
+        onUpdate(newExperience);
+    };
+
+    // 4. Handle deleting a bullet point from an experience entry
+    const handleDeleteDescription = (expIndex: number, descIndex: number) => {
+        const newExperience = [...experience];
+        newExperience[expIndex].description = newExperience[expIndex].description.filter((_, i) => i !== descIndex);
+        onUpdate(newExperience);
+    };
+
+    return (
+        <div style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '5px' }}>
+            {experience.map((exp, expIndex) => (
+                <div key={expIndex} style={{ 
+                    marginBottom: '30px', 
+                    padding: '20px', 
+                    border: '1px solid #eee', 
+                    borderRadius: '4px',
+                    backgroundColor: '#f7f7f7'
+                }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <h5 style={{ margin: 0 }}>Experience #{expIndex + 1}</h5>
+                        <button 
+                            type="button" 
+                            onClick={() => onDelete(expIndex)} 
+                            style={{ backgroundColor: 'red', color: 'white', padding: '5px 10px', border: 'none', cursor: 'pointer' }}
+                        >
+                            Delete Job
+                        </button>
+                    </div>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '15px' }}>
+                        <input 
+                            placeholder="Job Title" 
+                            value={exp.title} 
+                            onChange={(e) => handleFieldChange(expIndex, 'title', e.target.value)} 
+                            required 
+                        />
+                        <input 
+                            placeholder="Company" 
+                            value={exp.company} 
+                            onChange={(e) => handleFieldChange(expIndex, 'company', e.target.value)} 
+                            required 
+                        />
+                        <input 
+                            placeholder="Location (City, State)" 
+                            value={exp.location || ''} 
+                            onChange={(e) => handleFieldChange(expIndex, 'location', e.target.value)} 
+                        />
+                        <input 
+                            type="text" // Keep as text for easy input, but use ISO date format if possible
+                            placeholder="Start Date (YYYY-MM-DD)" 
+                            value={exp.startDate} 
+                            onChange={(e) => handleFieldChange(expIndex, 'startDate', e.target.value)} 
+                            required 
+                        />
+                        <input 
+                            type="text" 
+                            placeholder="End Date (YYYY-MM-DD or 'Present')" 
+                            value={exp.endDate || ''} 
+                            onChange={(e) => handleFieldChange(expIndex, 'endDate', e.target.value)} 
+                        />
+                    </div>
+                    
+                    <h6 style={{ marginTop: '20px', marginBottom: '10px' }}>Bullet Points:</h6>
+                    
+                    {exp.description.map((desc, descIndex) => (
+                        <div key={descIndex} style={{ display: 'flex', gap: '5px', marginBottom: '8px' }}>
+                            <input
+                                placeholder={`Bullet Point ${descIndex + 1}`}
+                                value={desc}
+                                onChange={(e) => handleDescriptionChange(expIndex, descIndex, e.target.value)}
+                                style={{ flexGrow: 1 }}
+                            />
+                            <button 
+                                type="button" 
+                                onClick={() => handleDeleteDescription(expIndex, descIndex)}
+                                style={{ backgroundColor: '#e74c3c', color: 'white', border: 'none' }}
+                            >
+                                X
+                            </button>
+                        </div>
+                    ))}
+                    
+                    <button 
+                        type="button" 
+                        onClick={() => handleAddDescription(expIndex)} 
+                        style={{ padding: '5px 10px', backgroundColor: '#3498db', color: 'white', marginTop: '10px' }}
+                    >
+                        + Add Bullet Point
+                    </button>
+
+                </div>
+            ))}
+
+            <button 
+                type="button" 
+                onClick={onAdd} 
+                style={{ marginTop: '10px', padding: '10px 20px', backgroundColor: '#2ecc71', color: 'white' }}
+            >
+                + Add New Work Experience
+            </button>
+        </div>
+    );
+};
+
+export default ExperienceEditor;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\profile\ProfileForm.tsx
+================================================================================
+// src/components/profile/ProfileForm.tsx
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useAuth } from '../../context/AuthContext';
+import LoadingSpinner from '../shared/LoadingSpinner';
+import ExperienceEditor from './ExperienceEditor'; 
+import EducationEditor from './EducationEditor'; 
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// --- Type Definitions (Must match Backend/models/Profile.js) ---
+interface ExperienceEntry { 
+    title: string; 
+    company: string; 
+    location?: string;
+    startDate: string; // Using string for date input fields
+    endDate?: string;
+    description: string[]; 
+}
+
+interface EducationEntry { 
+    degree: string; 
+    institution: string; 
+    location?: string;
+    startDate?: string;
+    endDate?: string;
+}
+
+interface ProfileData {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    linkedin: string;
+    github: string;
+    professionalSummary: string;
+    skills: string[]; // Stored as array
+    experience: ExperienceEntry[];
+    education: EducationEntry[];
+}
+
+const ProfileForm: React.FC = () => {
+    const { token, user } = useAuth();
+    const [profileData, setProfileData] = useState<ProfileData>({
+        firstName: '', lastName: '', email: user?.email || '', phone: '', linkedin: '', github: '',
+        professionalSummary: '', skills: [], experience: [], education: []
+    });
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+
+    // Fetch Profile on Mount
+    useEffect(() => {
+        if (!token) return;
+        const fetchProfile = async () => {
+            try {
+                const res = await axios.get<ProfileData>(`${API_BASE_URL}/profile`);
+                // Use existing data, ensuring nested arrays are initialized
+                setProfileData(prev => ({ 
+                    ...prev, 
+                    ...res.data,
+                    skills: res.data.skills || [],
+                    experience: res.data.experience || [],
+                    education: res.data.education || [],
+                })); 
+            } catch (err: any) {
+                // 404 is acceptable (profile does not exist yet)
+                if (err.response?.status !== 404) {
+                    setError('Failed to load profile.');
+                }
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchProfile();
+    }, [token]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setProfileData(prev => ({ ...prev, [name]: value }));
+    };
+
+    // Handler for the skills field (string <-> array conversion)
+    const handleSkillsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const skillsString = e.target.value;
+        // Convert comma-separated string into an array
+        const skillsArray = skillsString.split(',').map(s => s.trim()).filter(s => s);
+        setProfileData(prev => ({ ...prev, skills: skillsArray }));
+    };
+    
+    // Generic handler for updating the state of array-type fields (Experience/Education)
+    const handleArrayFieldChange = <T,>(field: keyof ProfileData, newArray: T[]) => {
+        setProfileData(prev => ({ ...prev, [field]: newArray } as ProfileData));
+    };
+    
+    // --- Experience Array Handlers ---
+    const handleAddExperience = () => {
+        const newExp: ExperienceEntry = { 
+            title: '', company: '', startDate: '', description: [''] 
+        };
+        handleArrayFieldChange<ExperienceEntry>('experience', [...profileData.experience, newExp]);
+    };
+    const handleDeleteExperience = (index: number) => {
+        handleArrayFieldChange<ExperienceEntry>('experience', profileData.experience.filter((_, i) => i !== index));
+    };
+
+    // --- Education Array Handlers ---
+    const handleAddEducation = () => {
+        const newEdu: EducationEntry = { degree: '', institution: '' };
+        handleArrayFieldChange<EducationEntry>('education', [...profileData.education, newEdu]);
+    };
+    const handleDeleteEducation = (index: number) => {
+        handleArrayFieldChange<EducationEntry>('education', profileData.education.filter((_, i) => i !== index));
+    };
+
+
+      const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSaving(true);
+        setError('');
+        setMessage('');
+
+        try {
+            // Check your backend model and what is sent back. 
+            // We use 'ProfileData' but include the MongoDB internal fields
+             const res = await axios.post<any>(`${API_BASE_URL}/profile`, profileData); 
+            
+            const updatedData: ProfileData = { // FIX 2: Manually map fields to be sure
+                 firstName: res.data.firstName || '',
+                 lastName: res.data.lastName || '',
+                 email: res.data.email || user?.email || '', // Fallback to user email if missing
+                 phone: res.data.phone || '',
+                 linkedin: res.data.linkedin || '',
+                 github: res.data.github || '',
+                 professionalSummary: res.data.professionalSummary || '',
+                 skills: res.data.skills || [], // Essential to fall back to an empty array, not undefined
+                 experience: res.data.experience || [],
+                 education: res.data.education || [],
+            };
+
+            setProfileData(updatedData); // Use the guaranteed clean object
+
+            setMessage('Profile saved successfully!');
+        } catch (err: any) {
+            setError(err.response?.data?.msg || 'Failed to save profile.');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    if (isLoading) return <LoadingSpinner message="Loading Profile Data..." />;
+
+    return (
+        <form onSubmit={handleSubmit} style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', border: '1px solid #ddd' }}>
+            <h3 style={{ borderBottom: '1px solid #eee', paddingBottom: '10px' }}>Personal Information</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
+                <input name="firstName" value={profileData.firstName} onChange={handleChange} placeholder="First Name" required />
+                <input name="lastName" value={profileData.lastName} onChange={handleChange} placeholder="Last Name" required />
+                <input type="email" name="email" value={profileData.email} onChange={handleChange} placeholder="Email" required />
+                <input name="phone" value={profileData.phone} onChange={handleChange} placeholder="Phone" />
+                <input name="linkedin" value={profileData.linkedin} onChange={handleChange} placeholder="LinkedIn URL" />
+                <input name="github" value={profileData.github} onChange={handleChange} placeholder="GitHub URL" />
+            </div>
+
+            <h3 style={{ marginTop: '30px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>Professional Summary</h3>
+            <textarea 
+                name="professionalSummary" 
+                value={profileData.professionalSummary} 
+                onChange={handleChange} 
+                rows={5} 
+                placeholder="Write a brief professional summary (The LLM will optimize this later)" 
+                style={{ width: '100%', padding: '10px' }}
+            />
+
+            <h3 style={{ marginTop: '30px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>Skills</h3>
+            <input 
+                name="skills"
+                value={profileData.skills.join(', ')}
+                onChange={handleSkillsChange}
+                placeholder="Skills (comma separated: JavaScript, React, Node.js, MongoDB)"
+                style={{ width: '100%', padding: '10px' }}
+            />
+
+            {/* Nested Array Components */}
+            <h3 style={{ marginTop: '30px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>Experience</h3>
+            <ExperienceEditor 
+                experience={profileData.experience} 
+                onUpdate={(arr) => handleArrayFieldChange('experience', arr)}
+                onAdd={handleAddExperience}
+                onDelete={handleDeleteExperience}
+            />
+
+            <h3 style={{ marginTop: '30px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>Education</h3>
+            <EducationEditor 
+                education={profileData.education} 
+                onUpdate={(arr) => handleArrayFieldChange('education', arr)}
+                onAdd={handleAddEducation}
+                onDelete={handleDeleteEducation}
+            />
+
+
+            <button type="submit" disabled={isSaving} style={{ marginTop: '30px', padding: '10px 30px', backgroundColor: '#2ecc71', color: 'white', border: 'none', cursor: 'pointer' }}>
+                {isSaving ? 'Saving...' : 'Save Full Profile'}
+            </button>
+            {error && <p style={{ color: 'red' }}>{error}</p>}
+            {message && <p style={{ color: 'green' }}>{message}</p>}
+        </form>
+    );
+};
+
+export default ProfileForm; 
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\shared\LoadingSpinner.tsx
+================================================================================
+// src/components/shared/LoadingSpinner.jsx
+//import React from 'react';
+
+const LoadingSpinner = ({ size = 40, message = "Loading..." }) => {
+    // Simple inline-style spinner
+    const spinnerStyle = {
+        border: '4px solid rgba(0, 0, 0, 0.1)',
+        borderTop: '4px solid #3498db',
+        borderRadius: '50%',
+        width: `${size}px`,
+        height: `${size}px`,
+        animation: 'spin 1s linear infinite',
+        display: 'inline-block'
+    };
+
+    const keyframesStyle = `
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    `;
+
+    return (
+        <div style={{ textAlign: 'center', padding: '20px' }}>
+            <style>{keyframesStyle}</style>
+            <div style={spinnerStyle}></div>
+            <p style={{ marginTop: '10px', color: '#555' }}>{message}</p>
+        </div>
+    );
+};
+
+export default LoadingSpinner;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\components\shared\ProtectedRoute.tsx
+================================================================================
+import React from 'react'; // Only import React
+import type { ComponentType } from 'react'; // <--- FIX APPLIED
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import LoadingSpinner from './LoadingSpinner';
+
+// Define a type for a component passed as a prop
+interface ProtectedRouteProps {
+    element: ComponentType<any>;
+}
+
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ element: Element }) => {
+    const { isAuthenticated, isLoading } = useAuth();
+    
+    // 1. Show a loading state while auth is checked
+    if (isLoading) {
+        return <LoadingSpinner message="Authenticating User..." />;
+    }
+
+    // 2. If authenticated, render the component passed to it
+    if (isAuthenticated) {
+        // Because this component is used as a Route element within the Router, 
+        // we render the Element (which is usually DashboardLayout)
+        return <Element />;
+    }
+
+    // 3. If not authenticated, redirect to the login page
+    return <Navigate to="/login" replace />;
+};
+
+export default ProtectedRoute;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\context\AuthContext.tsx
+================================================================================
+// src/context/AuthContext.tsx
+import React, { createContext, useState, useContext, useEffect } from 'react';
+import type { ReactNode } from 'react'; // <--- FIX APPLIED
+import axios from 'axios';
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// 1. Define Core Interfaces
+interface User {
+    email: string;
+    name: string; 
+}
+// ... (rest of the interface definitions are correct) ...
+interface AuthContextType {
+    token: string | null;
+    user: User | null;
+    isLoading: boolean;
+    isAuthenticated: boolean;
+    login: (email: string, password: string) => Promise<void>;
+    logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+interface AuthProviderProps {
+    children: ReactNode; // ReactNode is now correctly imported
+}
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+    // ... (rest of the component logic is correct) ...
+    // This is the complete, correct implementation after all the previous fixes.
+    const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+    const [user, setUser] = useState<User | null>(null);
+    const [isLoading, setIsLoading] = useState<boolean>(true);
+
+    useEffect(() => {
+        // Axios interceptor to attach token to all outgoing requests
+        const interceptor = axios.interceptors.request.use(
+            config => {
+                const currentToken = localStorage.getItem('token');
+                if (currentToken) {
+                    config.headers['x-auth-token'] = currentToken;
+                }
+                return config;
+            },
+            error => Promise.reject(error)
+        );
+
+        // Simple check to set initial user state on app load
+        if (token) {
+             const storedEmail = localStorage.getItem('userEmail');
+             
+             if (storedEmail) {
+                setUser({ 
+                    email: storedEmail,
+                    name: storedEmail.split('@')[0] 
+                });
+             }
+        }
+        setIsLoading(false); 
+        
+        return () => axios.interceptors.request.eject(interceptor);
+    }, [token]);
+
+
+    const login = async (email: string, password: string): Promise<void> => {
+        try {
+            const res = await axios.post<{ token: string }>(`${API_BASE_URL}/users/login`, { email, password });
+            const newToken = res.data.token;
+            
+            // Store necessary info
+            localStorage.setItem('token', newToken);
+            localStorage.setItem('userEmail', email); 
+            
+            setToken(newToken);
+            
+            setUser({ email, name: email.split('@')[0] }); 
+        } catch (error: any) {
+            console.error("Login failed:", error.response?.data);
+            throw error.response?.data?.message || 'Login failed';
+        }
+    };
+
+    const logout = (): void => {
+        setToken(null);
+        setUser(null);
+        localStorage.removeItem('token');
+        localStorage.removeItem('userEmail');
+    };
+
+    const value: AuthContextType = {
+        token,
+        user,
+        isLoading,
+        login,
+        logout,
+        isAuthenticated: !!token,
+    };
+
+    return (
+        <AuthContext.Provider value={value}>
+            {children}
+        </AuthContext.Provider>
+    );
+};
+
+export const useAuth = (): AuthContextType => {
+    const context = useContext(AuthContext);
+    if (context === undefined) {
+        throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
+};
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\pages\LoginPage.tsx
+================================================================================
+// Frontend/src/pages/LoginPage.tsx
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext'; // Removed .tsx extension
+
+// --- Reusable Type Guard for Login Error ---
+// The AuthContext's login function throws a string error if caught cleanly.
+// If an unhandled network error occurs, it is an unknown type.
+const isErrorString = (err: unknown): err is string => {
+    return typeof err === 'string';
+};
+
+const LoginPage: React.FC = () => { // <--- Add Component Type
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false); // <--- Add Loading State
+    const { login, isAuthenticated } = useAuth();
+    const navigate = useNavigate();
+
+    // Redirect if already logged in
+    if (isAuthenticated) {
+        navigate('/tailor', { replace: true });
+        return null;
+    }
+
+    // Use React's form event type
+    const handleSubmit = async (e: React.FormEvent) => { // <--- Add Type
+        e.preventDefault();
+        setError('');
+        setIsLoading(true); // <--- Set Loading State
+
+        try {
+            // The useAuth().login handles the API call and sets the JWT
+            await login(email, password); 
+            navigate('/tailor', { replace: true });
+            
+        } catch (err: unknown) { // <--- The error is now 'unknown'
+            let errorMessage = 'Login failed: Invalid credentials or server error.';
+
+            // Check if the error is the expected string thrown by the AuthProvider
+            if (isErrorString(err)) {
+                errorMessage = err;
+            }
+            
+            setError(errorMessage);
+
+        } finally {
+            setIsLoading(false); // <--- Clear Loading State
+        }
+    };
+
+    return (
+        <div style={{ maxWidth: '400px', margin: '100px auto', padding: '20px', border: '1px solid #ccc' }}>
+            <h2>Login</h2>
+            <form onSubmit={handleSubmit}>
+                <input 
+                    type="email" 
+                    placeholder="Email" 
+                    value={email} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)} // <--- Add Type
+                    required 
+                    style={{ display: 'block', width: '100%', padding: '10px', marginBottom: '10px' }}
+                />
+                <input 
+                    type="password" 
+                    placeholder="Password" 
+                    value={password} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)} // <--- Add Type
+                    required 
+                    style={{ display: 'block', width: '100%', padding: '10px', marginBottom: '10px' }}
+                />
+                <button 
+                    type="submit" 
+                    disabled={isLoading} // <--- Disable button when loading
+                    style={{ padding: '10px 20px', width: '100%' }}
+                >
+                    {isLoading ? 'Signing In...' : 'Sign In'}
+                </button>
+            </form>
+            {error && <p style={{ color: 'red', marginTop: '10px' }}>{error}</p>}
+            <p style={{ marginTop: '15px' }}>
+                Don't have an account? <Link to="/register">Register here</Link>
+            </p>
+        </div>
+    );
+};
+
+export default LoginPage;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\pages\ProfileForm.tsx
+================================================================================
+// Frontend/src/components/profile/ExperienceEditor.tsx
+import React from 'react';
+
+// Type definitions (must match ProfileData types in ProfileForm)
+export interface ExperienceEntry { 
+    title: string; 
+    company: string; 
+    location?: string;
+    startDate: string; 
+    endDate?: string;  
+    description: string[]; 
+}
+
+interface ExperienceEditorProps {
+    experience: ExperienceEntry[];
+    onUpdate: (newExperience: ExperienceEntry[]) => void;
+    onAdd: () => void;
+    onDelete: (index: number) => void;
+}
+
+const ExperienceEditor: React.FC<ExperienceEditorProps> = ({ experience, onUpdate, onAdd, onDelete }) => {
+    
+    const handleFieldChange = (index: number, field: keyof ExperienceEntry, value: string) => {
+        const newExperience = [...experience];
+        (newExperience[index] as any)[field] = value; 
+        onUpdate(newExperience);
+    };
+
+    const handleDescriptionChange = (expIndex: number, descIndex: number, value: string) => {
+        const newExperience = [...experience];
+        newExperience[expIndex].description[descIndex] = value;
+        onUpdate(newExperience);
+    };
+
+    const handleAddDescription = (expIndex: number) => {
+        const newExperience = [...experience];
+        newExperience[expIndex].description.push('');
+        onUpdate(newExperience);
+    };
+
+    const handleDeleteDescription = (expIndex: number, descIndex: number) => {
+        const newExperience = [...experience];
+        newExperience[expIndex].description = newExperience[expIndex].description.filter((_, i) => i !== descIndex);
+        onUpdate(newExperience);
+    };
+
+    return (
+        <div style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '5px' }}>
+            {experience.map((exp, expIndex) => (
+                <div key={expIndex} style={{ marginBottom: '30px', padding: '20px', border: '1px solid #eee', backgroundColor: '#f9f9f9' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <h4>Work History #{expIndex + 1}</h4>
+                        <button type="button" onClick={() => onDelete(expIndex)} style={{ backgroundColor: '#e74c3c', color: 'white', border: 'none', padding: '5px 10px', cursor: 'pointer' }}>Delete</button>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '10px' }}>
+                        <input placeholder="Job Title" value={exp.title} onChange={(e) => handleFieldChange(expIndex, 'title', e.target.value)} style={{ padding: '8px' }} />
+                        <input placeholder="Company" value={exp.company} onChange={(e) => handleFieldChange(expIndex, 'company', e.target.value)} style={{ padding: '8px' }} />
+                        <input placeholder="Start Date" value={exp.startDate} onChange={(e) => handleFieldChange(expIndex, 'startDate', e.target.value)} style={{ padding: '8px' }} />
+                        <input placeholder="End Date" value={exp.endDate || ''} onChange={(e) => handleFieldChange(expIndex, 'endDate', e.target.value)} style={{ padding: '8px' }} />
+                    </div>
+                    <h5>Job Description (Bullet Points)</h5>
+                    {exp.description.map((desc, i) => (
+                        <div key={i} style={{ display: 'flex', gap: '10px', marginBottom: '5px' }}>
+                            <input style={{ flex: 1, padding: '8px' }} value={desc} onChange={(e) => handleDescriptionChange(expIndex, i, e.target.value)} />
+                            <button type="button" onClick={() => handleDeleteDescription(expIndex, i)}>X</button>
+                        </div>
+                    ))}
+                     <button type="button" onClick={() => handleAddDescription(expIndex)} style={{ marginTop: '5px' }}>+ Add Bullet Point</button>
+                </div>
+            ))}
+            <button type="button" onClick={onAdd} style={{ marginTop: '15px', padding: '10px', backgroundColor: '#2ecc71', color: 'white', border: 'none', cursor: 'pointer' }}>+ Add Position</button>
+        </div>
+    );
+};
+
+export default ExperienceEditor;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\pages\ProfilePage.tsx
+================================================================================
+// src/pages/ProfilePage.tsx
+//import React from 'react';
+import type { FC } from 'react'; // Using type for modern compliance
+
+// Import the functional form component
+import ProfileForm from '../components/profile/ProfileForm';
+
+const ProfilePage: FC = () => { // <--- Using the correct FC type
+    return (
+        <div style={{ padding: '20px' }}>
+            <h2>User Profile & Resume Data</h2>
+            <p style={{ marginBottom: '20px', color: '#666' }}>
+                Fill in all sections accurately. This data will be used by the LLM to generate your custom documents.
+            </p>
+            
+            {/* <-- MANDATORY CHANGE: RENDER THE ACTUAL FORM COMPONENT --> */}
+            <ProfileForm />
+            
+        </div>
+    );
+};
+
+export default ProfilePage;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\pages\RegisterPage.tsx
+================================================================================
+// Frontend/src/pages/RegisterPage.tsx
+
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+// Using the dedicated API function
+import { registerUser } from '../api/auth'; 
+
+// --- Helper for Handling Axios Errors in TypeScript ---
+// A type guard/predicate to check if the unknown error is a recognized AxiosError
+// We use the structural shape of a typical failed axios response: error.response.data
+const isAxiosError = (error: unknown): error is { response?: { data?: { message?: string } } } => {
+    return (
+        typeof error === 'object' && 
+        error !== null && 
+        'response' in error
+    );
+};
+
+
+const RegisterPage: React.FC = () => { // <--- Add Type
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const navigate = useNavigate();
+
+    // Use React's form event type
+    const handleSubmit = async (e: React.FormEvent) => { // <--- Add Type
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+        setIsLoading(true); // <--- Add Loading State
+
+        try {
+            // Use the API helper function instead of raw axios
+            await registerUser(name, email, password); 
+            
+            setSuccess('Registration successful! Redirecting to login...');
+            setTimeout(() => navigate('/login'), 2000);
+
+        } catch (err: unknown) { // <--- The error is now 'unknown'
+            let errorMessage = 'Registration failed. Check server status.';
+
+            // Use the type guard to safely check the error object structure
+            if (isAxiosError(err)) {
+                errorMessage = err.response?.data?.message || errorMessage;
+            }
+            
+            setError(errorMessage);
+
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div style={{ maxWidth: '400px', margin: '100px auto', padding: '20px', border: '1px solid #ccc' }}>
+            <h2>Register</h2>
+            <form onSubmit={handleSubmit}>
+                <input 
+                    type="text" 
+                    placeholder="Name" 
+                    value={name} 
+                    onChange={(e) => setName(e.target.value)} // <--- Fix 1: Input event uses (e)
+                    required 
+                    style={{ display: 'block', width: '100%', padding: '10px', marginBottom: '10px' }}
+                />
+                <input 
+                    type="email" 
+                    placeholder="Email" 
+                    value={email} 
+                    onChange={(e) => setEmail(e.target.value)} 
+                    required 
+                    style={{ display: 'block', width: '100%', padding: '10px', marginBottom: '10px' }}
+                />
+                <input 
+                    type="password" 
+                    placeholder="Password" 
+                    value={password} 
+                    onChange={(e) => setPassword(e.target.value)} 
+                    required 
+                    style={{ display: 'block', width: '100%', padding: '10px', marginBottom: '10px' }}
+                />
+                <button 
+                    type="submit" 
+                    disabled={isLoading} // <--- Disable button when loading
+                    style={{ padding: '10px 20px', width: '100%' }}
+                >
+                    {isLoading ? 'Registering...' : 'Register'}
+                </button>
+            </form>
+            {error && <p style={{ color: 'red', marginTop: '10px' }}>{error}</p>}
+            {success && <p style={{ color: 'green', marginTop: '10px' }}>{success}</p>}
+            <p style={{ marginTop: '15px' }}>
+                Already have an account? <Link to="/login">Login here</Link>
+            </p>
+        </div>
+    );
+};
+
+export default RegisterPage;
+================================================================================
+File: C:\Users\Lenovo\Desktop\LLM Resume project\Frontend\src\pages\TailorDocumentPage.tsx
+================================================================================
+// src/pages/TailorDocumentPage.tsx
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
+import LoadingSpinner from '../components/shared/LoadingSpinner'; 
+import AIContentPreview from '../components/llm-tools/AIContentPreview'; 
+import JobDescriptionInput from '../components/llm-tools/JobDescriptionInput'; 
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// --- Re-define Types from Profile.js Mongoose Model (must match backend) ---
+interface ExperienceEntry { title: string; company: string; description: string[]; }
+interface EducationEntry { degree: string; institution: string; }
+
+interface UserProfile {
+    firstName: string;
+    lastName: string;
+    professionalSummary: string;
+    skills: string[];
+    experience: ExperienceEntry[];
+    education: EducationEntry[];
+    user: string; 
+    // Other fields (like _id) exist, but the required ones are here
+}
+
+interface LlmResponse {
+    optimizedSummary?: string;
+    tailoredBulletPoints?: string[];
+    rawText?: string; 
+}
+
+// Helper function to create the detailed prompt
+const createLLMPrompt = (profile: UserProfile, jobDesc: string, type: string): string => {
+    return `You are an expert ${type} writer. Based on the following USER PROFILE DATA and TARGET JOB DESCRIPTION, generate optimized content. 
+    Format your entire output as a single JSON object with two keys: "optimizedSummary" (string) and "tailoredBulletPoints" (array of strings). 
+    
+    --- USER PROFILE DATA (JSON Stringified) ---
+    ${JSON.stringify(profile, null, 2)}
+    
+    --- TARGET JOB DESCRIPTION ---
+    ${jobDesc}
+    
+    --- INSTRUCTIONS ---
+    Generate content tailored for the job description.`;
+};
+
+
+const TailorDocumentPage: React.FC = () => {
+    const { token } = useAuth();
+    const [jobDescription, setJobDescription] = useState<string>('');
+    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+    const [llmResponse, setLlmResponse] = useState<LlmResponse | null>(null);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [error, setError] = useState<string>('');
+    const [profileLoading, setProfileLoading] = useState<boolean>(true);
+
+    // 1. Fetch User Profile Data
+    useEffect(() => {
+        if (!token) return;
+        const fetchProfile = async () => {
+            setProfileLoading(true);
+            try {
+                // Must explicitly specify the response type (UserProfile)
+                const res = await axios.get<UserProfile>(`${API_BASE_URL}/profile`); 
+                setUserProfile(res.data);
+            } catch (err: any) {
+                // 404 means profile is new/empty, which is fine
+                if (err.response?.status !== 404) { 
+                    setError("Failed to load profile data. Please ensure your profile is complete.");
+                }
+            } finally {
+                setProfileLoading(false);
+            }
+        };
+        fetchProfile();
+    }, [token]);
+
+
+    // 2. Logic to Generate LLM Content
+    const generateContent = async (documentType: 'resume' | 'cover-letter') => {
+        if (!jobDescription || !userProfile) {
+            setError("Please paste a job description and ensure your profile is loaded.");
+            return;
+        }
+
+        setIsLoading(true);
+        setError('');
+        setLlmResponse(null);
+
+        try {
+            const fullPrompt = createLLMPrompt(userProfile, jobDescription, documentType);
+            
+            const res = await axios.post<{ success: boolean; response: string }>(`${API_BASE_URL}/llm/generate-content`, { 
+                jobDescription: fullPrompt 
+            });
+
+            const rawResponse = res.data.response || ""; // Fallback for null
+            let cleanedResponse = rawResponse.trim();
+            
+            // --- FINAL ROBUST JSON PARSING FIX ---
+            // Extract content between the first { and the last }
+            const start = cleanedResponse.indexOf('{');
+            const end = cleanedResponse.lastIndexOf('}');
+
+            if (start !== -1 && end !== -1 && end > start) {
+                cleanedResponse = cleanedResponse.substring(start, end + 1).trim();
+            }
+            
+            try {
+                // Attempt to parse the now-cleaned response
+                const parsedResponse = JSON.parse(cleanedResponse);
+                setLlmResponse(parsedResponse);
+            } catch (parseError) {
+                // Fallback for ultimate parsing failure
+                console.warn("LLM response was not valid JSON after cleanup. Showing raw text.", rawResponse);
+                setLlmResponse({ rawText: rawResponse });
+            }
+
+        } catch (err: any) {
+            console.error("LLM Generation Error:", err);
+            setError(err.response?.data?.error || "An error occurred during content generation.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div style={{ padding: '20px' }}>
+            <h3>Tailor Your Documents with LLM</h3>
+            {error && <p style={{ color: 'red' }}>{error}</p>}
+
+            <div style={{ display: 'flex', gap: '40px', marginTop: '20px' }}>
+                {/* Left Panel: Input & Controls */}
+                <div style={{ flex: 1, padding: '20px', border: '1px solid #ddd', borderRadius: '5px' }}>
+                    <JobDescriptionInput 
+                        value={jobDescription} 
+                        onChange={(e) => setJobDescription(e.target.value)} 
+                        disabled={isLoading}
+                    />
+                    <button 
+                        onClick={() => generateContent('resume')} 
+                        disabled={isLoading || profileLoading || !userProfile}
+                        style={{ padding: '10px 20px', marginRight: '10px' }}
+                    >
+                        {isLoading ? "Generating..." : "Generate Resume"}
+                    </button>
+                    <button 
+                        onClick={() => generateContent('cover-letter')} 
+                        disabled={isLoading || profileLoading || !userProfile}
+                        style={{ padding: '10px 20px' }}
+                    >
+                        Generate Cover Letter
+                    </button>
+                    <p style={{ marginTop: '10px', fontSize: '12px', color: '#666' }}>
+                        Status: {profileLoading ? "Loading Profile..." : (userProfile ? "Profile Loaded." : "Profile Missing!")}
+                    </p>
+                </div>
+
+                {/* Right Panel: AI-Generated Content Preview */}
+                <div style={{ flex: 1, padding: '20px', border: '1px solid #ddd', borderRadius: '5px', backgroundColor: '#f9f9f9' }}>
+                    <h4>AI-Generated Content Preview</h4>
+                    {isLoading && <LoadingSpinner message="Waiting for LLM Response..." />}
+                    {!isLoading && <AIContentPreview llmResponse={llmResponse} />}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default TailorDocumentPage;
